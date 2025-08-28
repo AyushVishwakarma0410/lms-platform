@@ -1,0 +1,44 @@
+# =========================
+# Java / Spring Boot
+# =========================
+/target/
+/build/
+/out/
+
+# Logs
+*.log
+
+# JVM crash logs
+hs_err_pid*
+
+# =========================
+# IntelliJ IDEA
+# =========================
+.idea/
+*.iml
+*.iws
+
+# =========================
+# VSCode (if used for frontend)
+# =========================
+.vscode/
+
+# =========================
+# Node / React
+# =========================
+node_modules/
+/dist/
+/build/
+
+# dotenv files (secrets, API keys, etc.)
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# =========================
+# OS-specific
+# =========================
+.DS_Store
+Thumbs.db

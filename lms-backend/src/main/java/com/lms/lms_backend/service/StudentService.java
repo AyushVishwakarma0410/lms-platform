@@ -44,7 +44,7 @@ public class StudentService {
     public Student updateStudent(Long id, Student updatedStudent) {
         Student student = getStudentById(id);
 
-        // Optional: if email changed, check for duplicates again
+        // If email changed, check for duplicate again
         if (!student.getEmail().equals(updatedStudent.getEmail())
                 && studentRepository.existsByEmail(updatedStudent.getEmail())) {
             throw new EmailAlreadyExistsException("Email already registered: " + updatedStudent.getEmail());
@@ -53,7 +53,8 @@ public class StudentService {
         student.setName(updatedStudent.getName());
         student.setEmail(updatedStudent.getEmail());
         student.setPassword(updatedStudent.getPassword());
-        student.setEnrolledCourse(updatedStudent.getEnrolledCourse());
+        student.setEnrolledCourses(updatedStudent.getEnrolledCourses());
+
         return studentRepository.save(student);
     }
 

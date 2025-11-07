@@ -1,26 +1,20 @@
 package com.lms.lms_backend.model;
 
-
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
-
-// Date class is legacy, should use localDate api
 import java.time.LocalDate;
-
-
+import java.util.HashSet;
+import java.util.Set;
 
 /*
-* Key Difference
-
-nullable = false → Database guarantee
-(last line of defense, prevents bad data at DB level).
-
-@NotBlank, @NotNull, @Size, etc. → Application validation
-(user-friendly error messages, stops bad input earlier).*/
-
+ * Key Difference
+ * nullable = false → Database guarantee (last line of defense)
+ * @NotBlank, @NotNull, @Size, etc. → Application validation
+ * (stops bad input earlier with user-friendly errors)
+ */
 
 @Entity
-@Table(name="courses")
+@Table(name = "courses")
 public class Course {
 
     @Id
@@ -29,7 +23,7 @@ public class Course {
 
     @NotBlank(message = "Title is required")
     @Column(nullable = false, unique = true)
-    private  String title;
+    private String title;
 
     @NotBlank(message = "Description is required")
     @Column(nullable = false)
@@ -54,7 +48,11 @@ public class Course {
     @Column(nullable = false)
     private int capacity;
 
-    // No-arg constructor (required by JPA)
+    // One-to-Many relationship with Enrollment
+    @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
+    private Set<Enrollment> enrollments = new HashSet<>();
+
+    // No-arg constructor
     public Course() {}
 
     // Parameterized constructor
@@ -69,62 +67,27 @@ public class Course {
     }
 
     // Getters and Setters
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
 
-    public Long getId(){
-        return id;
-    }
+    public String getTitle() { return title; }
+    public void setTitle(String title) { this.title = title; }
 
-    public void setId(Long id){
-        this.id = id;
-    }
+    public String getDescription() { return description; }
+    public void setDescription(String description) { this.description = description; }
 
-    public String getTitle(){
-        return title;
-    }
+    public String getInstructor() { return instructor; }
+    public void setInstructor(String instructor) { this.instructor = instructor; }
 
-    public void setTitle(String title) {
-        this.title = title;
-    }
+    public LocalDate getStartDate() { return startDate; }
+    public void setStartDate(LocalDate startDate) { this.startDate = startDate; }
 
-    public String getDescription(){
-        return description;
-    }
+    public LocalDate getEndDate() { return endDate; }
+    public void setEndDate(LocalDate endDate) { this.endDate = endDate; }
 
-    public void setDescription(String description){
-        this.description = description;
-    }
+    public int getCapacity() { return capacity; }
+    public void setCapacity(int capacity) { this.capacity = capacity; }
 
-    public String getInstructor(){
-        return instructor;
-    }
-
-    public void setInstructor(String instructor) {
-        this.instructor = instructor;
-    }
-
-    public LocalDate getStartDate(){
-        return startDate;
-    }
-
-    public void setStartDate(LocalDate startDate){
-        this.startDate = startDate;
-    }
-
-    public LocalDate getEndDate() {
-        return endDate;
-    }
-
-    public void setEndDate(LocalDate endDate){
-        this.endDate = endDate;
-    }
-
-    public int getCapacity() {
-        return capacity;
-    }
-
-    public void setCapacity(int capacity){
-        this.capacity = capacity;
-    }
-
-
+    public Set<Enrollment> getEnrollments() { return enrollments; }
+    public void setEnrollments(Set<Enrollment> enrollments) { this.enrollments = enrollments; }
 }

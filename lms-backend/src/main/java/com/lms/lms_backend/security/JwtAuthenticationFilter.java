@@ -32,15 +32,34 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
+        String path = request.getRequestURI();
+
+        // ✅ Skip JWT validation for Swagger, OpenAPI, and Auth routes
+        if (path.startsWith("/v3/api-docs")
+                || path.startsWith("/swagger-ui")
+                || path.startsWith("/swagger-resources")
+                || path.startsWith("/webjars")
+                || path.startsWith("/api/auth")) {
+            filterChain.doFilter(request, response);
+            return;
+        }
+
+        // ✅ Extract JWT from Authorization header
         String header = request.getHeader("Authorization");
         String token = null;
         String username = null;
 
         if (header != null && header.startsWith("Bearer ")) {
             token = header.substring(7);
-            username = jwtTokenProvider.getUsernameFromToken(token);
+            try {
+                username = jwtTokenProvider.getUsernameFromToken(token);
+            } catch (Exception e) {
+                // Optional: log invalid token errors
+                System.out.println("Invalid JWT token: " + e.getMessage());
+            }
         }
 
+        // ✅ Validate token and set authentication context
         if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
             UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
@@ -50,11 +69,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                                 userDetails, null, userDetails.getAuthorities());
 
                 authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
-
                 SecurityContextHolder.getContext().setAuthentication(authToken);
             }
         }
 
+        // Continue with the filter chain
         filterChain.doFilter(request, response);
     }
 }

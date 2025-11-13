@@ -1,17 +1,11 @@
 package com.lms.lms_backend.controller;
 
-import com.lms.lms_backend.dto.JwtResponse;
 import com.lms.lms_backend.dto.LoginRequest;
 import com.lms.lms_backend.dto.SignupRequest;
 import com.lms.lms_backend.model.Role;
 import com.lms.lms_backend.model.User;
 import com.lms.lms_backend.repository.UserRepository;
-import com.lms.lms_backend.security.JwtTokenProvider;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
@@ -20,58 +14,48 @@ import java.util.Optional;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final AuthenticationManager authenticationManager;
-    private final JwtTokenProvider jwtTokenProvider;
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public AuthController(AuthenticationManager authenticationManager,
-                          JwtTokenProvider jwtTokenProvider,
-                          UserRepository userRepository,
-                          PasswordEncoder passwordEncoder) {
-        this.authenticationManager = authenticationManager;
-        this.jwtTokenProvider = jwtTokenProvider;
+    public AuthController(UserRepository userRepository) {
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
     }
 
-    // 🔹 Login
+    // ---------------- LOGIN ----------------
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
-        try {
-            authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword())
-            );
-
-            User user = userRepository.findByEmail(request.getEmail())
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-
-            String token = jwtTokenProvider.generateToken(user.getEmail(), user.getRole().name());
-
-            return ResponseEntity.ok(new JwtResponse(token, user.getEmail(), user.getRole().name()));
-
-        } catch (BadCredentialsException ex) {
+        Optional<User> userOpt = userRepository.findByEmail(request.getEmail());
+        if (userOpt.isEmpty()) {
             return ResponseEntity.status(401).body("Invalid credentials");
         }
-    }
 
-    // 🔹 Register
-    @PostMapping("/signup")
-    public ResponseEntity<?> signup(@RequestBody SignupRequest request) {
-        Optional<User> existingUser = userRepository.findByEmail(request.getEmail());
-        if (existingUser.isPresent()) {
-            return ResponseEntity.badRequest().body("Email is already registered");
+        User user = userOpt.get();
+
+        // Plain-text password check
+        if (!request.getPassword().equals(user.getPassword())) {
+            return ResponseEntity.status(401).body("Invalid credentials");
         }
 
-        User newUser = new User();
-        newUser.setEmail(request.getEmail());
-        newUser.setPassword(passwordEncoder.encode(request.getPassword()));
-        newUser.setName(request.getName());
-        newUser.setRole(request.getRole() != null ? request.getRole() : Role.STUDENT);
+        // Return user object directly for frontend
+        return ResponseEntity.ok(user);
+    }
 
-        userRepository.save(newUser);
+    // ---------------- SIGNUP ----------------
+    @PostMapping("/signup")
+    public ResponseEntity<?> signup(@RequestBody SignupRequest request) {
 
-        String token = jwtTokenProvider.generateToken(newUser.getEmail(), newUser.getRole().name());
-        return ResponseEntity.ok(new JwtResponse(token, newUser.getEmail(), newUser.getRole().name()));
+        Optional<User> existing = userRepository.findByEmail(request.getEmail());
+        if (existing.isPresent()) {
+            return ResponseEntity.badRequest().body("Email already registered");
+        }
+
+        User user = new User();
+        user.setName(request.getName());
+        user.setEmail(request.getEmail());
+        user.setPassword(request.getPassword()); // store plain password
+        user.setRole(request.getRole() != null ? request.getRole() : Role.STUDENT);
+
+        userRepository.save(user);
+
+        return ResponseEntity.ok(user); // Return user object
     }
 }

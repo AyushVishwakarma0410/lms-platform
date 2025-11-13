@@ -29,54 +29,26 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
 
         http
-                .csrf(csrf -> csrf.disable())  // Disable CSRF since we use JWT
+                .csrf(csrf -> csrf.disable()) // Disable CSRF since we use JWT
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // --- Allow Swagger UI & API Docs ---
-                        .requestMatchers(
-                                "/swagger-ui/**",
-                                "/v3/api-docs/**",
-                                "/swagger-resources/**",
-                                "/swagger-ui.html",
-                                "/webjars/**"
-                        ).permitAll()
-
-                        // --- Public Auth Endpoints ---
-                        .requestMatchers("/api/auth/**").permitAll()
-
-                        // --- Admin Dashboard ---
-                        .requestMatchers("/api/admin/**").hasRole("ADMIN")
-
-                        // --- Tutor Dashboard ---
-                        .requestMatchers("/api/tutor/**").hasRole("TUTOR")
-
-                        // --- Student Dashboard ---
-                        .requestMatchers("/api/student/**").hasRole("STUDENT")
-
-                        // --- Shared Access Routes ---
-                        .requestMatchers("/api/students/**").hasAnyRole("ADMIN", "TUTOR")
-                        .requestMatchers("/api/courses/**").hasAnyRole("ADMIN", "TUTOR")
-                        .requestMatchers("/api/enrollments/**").hasAnyRole("ADMIN", "TUTOR", "STUDENT")
-
-                        // --- Everything Else ---
-                        .anyRequest().authenticated()
+                        // 🚨 ALLOW ALL REQUESTS FOR TESTING
+                        .anyRequest().permitAll()
                 )
-                // Add JWT filter before UsernamePasswordAuthenticationFilter
-                .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class);
+        // (Optional) You can comment this out since auth is open
+        //.addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)
+        ;
 
         return http.build();
     }
 
-    // Password encoder bean
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-    // Authentication manager bean
     @Bean
     public AuthenticationManager authenticationManager(AuthenticationConfiguration config) throws Exception {
         return config.getAuthenticationManager();
     }
 }
-

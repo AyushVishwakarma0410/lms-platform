@@ -1,12 +1,12 @@
 package com.lms.lms_backend.dto;
 
-import com.lms.lms_backend.model.Role;
+import com.lms.lms_backend.model.Role; // Keep import for clarity if needed elsewhere
 
 public class SignupRequest {
     private String name;
     private String email;
     private String password;
-    private Role role; // ADMIN, STUDENT, TUTOR
+    private String role; // CHANGED to String to avoid deserialization errors
 
     // Getters and Setters
     public String getName() {
@@ -33,11 +33,12 @@ public class SignupRequest {
         this.password = password;
     }
 
-    public Role getRole() {
+    // Updated getters/setters to use String
+    public String getRole() {
         return role;
     }
 
-    public void setRole(Role role) {
+    public void setRole(String role) {
         this.role = role;
     }
 }

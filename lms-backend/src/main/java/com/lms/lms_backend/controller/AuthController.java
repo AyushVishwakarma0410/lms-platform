@@ -30,7 +30,8 @@ public class AuthController {
 
         User user = userOpt.get();
 
-        // Plain-text password check
+        // NOTE: This checks plaintext password and should be replaced with a proper
+        // password encoder (like BCrypt) in a production application.
         if (!request.getPassword().equals(user.getPassword())) {
             return ResponseEntity.status(401).body("Invalid credentials");
         }
@@ -48,14 +49,29 @@ public class AuthController {
             return ResponseEntity.badRequest().body("Email already registered");
         }
 
+        // --- Role Handling Implementation ---
+        Role userRole = Role.STUDENT; // Default role if none provided or invalid
+        String roleString = request.getRole();
+
+        if (roleString != null && !roleString.trim().isEmpty()) {
+            try {
+                // Convert the incoming string (e.g., "STUDENT") to the enum
+                userRole = Role.valueOf(roleString.toUpperCase());
+            } catch (IllegalArgumentException e) {
+                // If the provided role string doesn't match an enum constant
+                return ResponseEntity.badRequest().body("Invalid user role specified: " + roleString);
+            }
+        }
+        // --- End Role Handling ---
+
         User user = new User();
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword()); // store plain password
-        user.setRole(request.getRole() != null ? request.getRole() : Role.STUDENT);
+        user.setPassword(request.getPassword());
+        user.setRole(userRole); // Set the validated/default role
 
         userRepository.save(user);
 
-        return ResponseEntity.ok(user); // Return user object
+        return ResponseEntity.ok(user);
     }
 }

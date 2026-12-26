@@ -1,35 +1,42 @@
-import { BrowserRouter as Router, Routes, Route, Navigate } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext";
+import Layout from "./components/Layout";
+import AuthPage from "./pages/AuthPage";
+import Dashboard from "./pages/Dashboard";
+import Courses from "./pages/Courses";
 
-import LoginPage from "./pages/auth/LoginPage";
-import SignupPage from "./pages/auth/SignupPage";
+import MyCourses from "./pages/MyCourses";
+import Manage from "./pages/Manage";
 
-import StudentDashboard from "./pages/student/StudentDashboard";
-import TutorDashboard from "./pages/tutor/TutorDashboard";
-import AdminDashboard from "./pages/admin/AdminDashboard";
+const person = [["name", "Name"], ["email", "Email", "email"], ["password", "Password", "password"]];
+const book = [["title", "Title"], ["author", "Author"], ["isbn", "ISBN"], ["publishedYear", "Year", "number"]];
 
-import ExploreCoursesPage from "./pages/Courses/ExploreCoursesPage";
-
-function App() {
-  return (
-    <Router>
-      <Routes>
-        {/* Auth Pages */}
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/signup" element={<SignupPage />} />
-
-        {/* Dashboards */}
-        <Route path="/student/dashboard" element={<StudentDashboard />} />
-        <Route path="/tutor/dashboard" element={<TutorDashboard />} />
-        <Route path="/admin/dashboard" element={<AdminDashboard />} />
-
-        {/* Courses */}
-        <Route path="/courses" element={<ExploreCoursesPage />} />
-
-        {/* Default */}
-        <Route path="*" element={<Navigate to="/login" />} />
-      </Routes>
-    </Router>
-  );
+function Books() {
+  const staff = useAuth().user.role !== "STUDENT";
+  return <Manage key="books" title="Books" path="/books" fields={book} canEdit={staff} readOnly={!staff} />;
+}
+function AdminOnly({ children }) {
+  return useAuth().user.role === "ADMIN" ? children : <Navigate to="/dashboard" replace />;
 }
 
-export default App;
+export default function App() {
+  return (
+    <AuthProvider>
+      <BrowserRouter>
+        <Routes>
+          <Route path="/login" element={<AuthPage key="in" />} />
+          <Route path="/signup" element={<AuthPage key="up" isSignup />} />
+          <Route element={<Layout />}>
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/courses" element={<Courses />} />
+            <Route path="/my-courses" element={<MyCourses />} />
+            <Route path="/books" element={<Books />} />
+            <Route path="/users" element={<AdminOnly><Manage key="users" title="Users" path="/users" fields={[...person, ["role", "Role"]]} /></AdminOnly>} />
+            <Route path="/students" element={<AdminOnly><Manage key="students" title="Students" path="/students" fields={person} /></AdminOnly>} />
+          </Route>
+          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+        </Routes>
+      </BrowserRouter>
+    </AuthProvider>
+  );
+}

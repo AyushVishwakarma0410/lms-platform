@@ -3,9 +3,12 @@ package com.lms.lms_backend.controller;
 import com.lms.lms_backend.dto.LoginRequest;
 import com.lms.lms_backend.dto.SignupRequest;
 import com.lms.lms_backend.model.Role;
+import com.lms.lms_backend.model.Student;
 import com.lms.lms_backend.model.User;
+import com.lms.lms_backend.repository.StudentRepository;
 import com.lms.lms_backend.repository.UserRepository;
 import org.springframework.http.ResponseEntity;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Optional;
@@ -15,62 +18,61 @@ import java.util.Optional;
 public class AuthController {
 
     private final UserRepository userRepository;
+    private final StudentRepository studentRepository;
 
-    public AuthController(UserRepository userRepository) {
+    public AuthController(UserRepository userRepository, StudentRepository studentRepository) {
         this.userRepository = userRepository;
+        this.studentRepository = studentRepository;
     }
 
     // ---------------- LOGIN ----------------
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
         Optional<User> userOpt = userRepository.findByEmail(request.getEmail());
-        if (userOpt.isEmpty()) {
+
+        // NOTE: plaintext password check; replace with BCrypt before deploying.
+        if (userOpt.isEmpty() || !userOpt.get().getPassword().equals(request.getPassword())) {
             return ResponseEntity.status(401).body("Invalid credentials");
         }
 
-        User user = userOpt.get();
-
-        // NOTE: This checks plaintext password and should be replaced with a proper
-        // password encoder (like BCrypt) in a production application.
-        if (!request.getPassword().equals(user.getPassword())) {
-            return ResponseEntity.status(401).body("Invalid credentials");
-        }
-
-        // Return user object directly for frontend
-        return ResponseEntity.ok(user);
+        return ResponseEntity.ok(userOpt.get());
     }
 
     // ---------------- SIGNUP ----------------
     @PostMapping("/signup")
+    @Transactional // saves both records, or neither
     public ResponseEntity<?> signup(@RequestBody SignupRequest request) {
-
-        Optional<User> existing = userRepository.findByEmail(request.getEmail());
-        if (existing.isPresent()) {
+        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
             return ResponseEntity.badRequest().body("Email already registered");
         }
 
-        // --- Role Handling Implementation ---
-        Role userRole = Role.STUDENT; // Default role if none provided or invalid
+        Role role = Role.STUDENT;
         String roleString = request.getRole();
-
-        if (roleString != null && !roleString.trim().isEmpty()) {
+        if (roleString != null && !roleString.isBlank()) {
             try {
-                // Convert the incoming string (e.g., "STUDENT") to the enum
-                userRole = Role.valueOf(roleString.toUpperCase());
+                role = Role.valueOf(roleString.trim().toUpperCase());
             } catch (IllegalArgumentException e) {
-                // If the provided role string doesn't match an enum constant
                 return ResponseEntity.badRequest().body("Invalid user role specified: " + roleString);
             }
         }
-        // --- End Role Handling ---
+        if (role == Role.ADMIN) {
+            return ResponseEntity.status(403).body("Admin accounts cannot be created by signup");
+        }
 
         User user = new User();
         user.setName(request.getName());
         user.setEmail(request.getEmail());
         user.setPassword(request.getPassword());
-        user.setRole(userRole); // Set the validated/default role
-
+        user.setRole(role);
         userRepository.save(user);
+
+        if (role == Role.STUDENT && !studentRepository.existsByEmail(request.getEmail())) {
+            Student student = new Student();
+            student.setName(request.getName());
+            student.setEmail(request.getEmail());
+            student.setPassword(request.getPassword());
+            studentRepository.save(student);
+        }
 
         return ResponseEntity.ok(user);
     }

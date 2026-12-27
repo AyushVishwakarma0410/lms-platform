@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext";
 import * as s from "../services";
 import { Button, Notice } from "../components/ui";
 import Roster from "../components/Roster";
+import Materials from "../components/Materials";
 import CourseForm from "../components/CourseForm";
 
 export default function Courses() {
@@ -13,6 +14,7 @@ export default function Courses() {
   const [query, setQuery] = useState("");
   const [msg, setMsg] = useState({});
   const [open, setOpen] = useState(null);
+  const [shelf, setShelf] = useState(null);
   const [editing, setEditing] = useState(null); // null: closed, {}: new, course: edit
   const fail = (e) => setMsg({ text: s.errorText(e) });
 
@@ -64,8 +66,10 @@ export default function Courses() {
             {student && <Button disabled={enrolled.includes(c.id)} onClick={() => join(c.id)}>{enrolled.includes(c.id) ? "Enrolled" : "Enroll"}</Button>}
             {owns(c) && <Button variant="quiet" onClick={() => setEditing(c)}>Edit</Button>}
             {owns(c) && <Button variant="quiet" onClick={() => setOpen(open === c.id ? null : c.id)}>Students</Button>}
+            {(owns(c) || enrolled.includes(c.id)) && <Button variant="quiet" onClick={() => setShelf(shelf === c.id ? null : c.id)}>Materials</Button>}
             {user.role === "ADMIN" && <Button variant="danger" onClick={() => remove(c.id)}>Delete</Button>}
             {open === c.id && <Roster courseId={c.id} />}
+            {shelf === c.id && <Materials courseId={c.id} canManage={owns(c)} />}
           </li>
         ))}
       </ul>

@@ -7,9 +7,11 @@ export const getCourses = () => api.get("/courses").then(data);
 export const deleteCourse = (id) => api.delete(`/courses/${id}`);
 export const getEnrollments = (sid) => api.get(`/enrollments/student/${sid}`).then(data);
 export const enroll = (studentId, courseId) => api.post("/enrollments", { studentId, courseId }).then(data);
-// Students and users are separate tables, so match them by email
-export const findStudent = (email) =>
-  api.get("/students").then((r) => r.data.find((s) => s.email === email));
+// The login response carries the student's id
+export const findStudent = async () => {
+  const id = JSON.parse(localStorage.getItem("user"))?.studentId;
+  return id ? { id } : null;
+};
 
 export const errorText = (e) => {
   const body = e.response?.data;

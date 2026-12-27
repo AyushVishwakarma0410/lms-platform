@@ -1,5 +1,6 @@
 package com.lms.lms_backend.model;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.*;
@@ -53,6 +54,13 @@ public class Course {
     @JsonIgnore
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     private Set<Enrollment> enrollments = new HashSet<>();
+
+    // Set by the server, never taken from the request
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private String tutorEmail;
+
+    public String getTutorEmail() { return tutorEmail; }
+    public void setTutorEmail(String tutorEmail) { this.tutorEmail = tutorEmail; }
 
     // No-arg constructor
     public Course() {}

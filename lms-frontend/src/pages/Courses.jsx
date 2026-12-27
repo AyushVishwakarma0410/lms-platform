@@ -33,6 +33,7 @@ export default function Courses() {
     s.deleteCourse(id).then(() => setCourses((v) => v.filter((c) => c.id !== id))).catch(fail);
 
   const canEdit = user.role === "ADMIN" || user.role === "TUTOR";
+  const owns = (c) => user.role === "ADMIN" || c.tutorEmail === user.email;
   const saved = (course) => {
     setCourses((v) => v.some((c) => c.id === course.id) ? v.map((c) => (c.id === course.id ? course : c)) : [...v, course]);
     setEditing(null);
@@ -61,8 +62,8 @@ export default function Courses() {
               <p className="mt-1 text-sm text-slate-500">Taught by {c.instructor}, {c.startDate} to {c.endDate}, {c.capacity} seats</p>
             </div>
             {student && <Button disabled={enrolled.includes(c.id)} onClick={() => join(c.id)}>{enrolled.includes(c.id) ? "Enrolled" : "Enroll"}</Button>}
-            {canEdit && <Button variant="quiet" onClick={() => setEditing(c)}>Edit</Button>}
-            {canEdit && <Button variant="quiet" onClick={() => setOpen(open === c.id ? null : c.id)}>Students</Button>}
+            {owns(c) && <Button variant="quiet" onClick={() => setEditing(c)}>Edit</Button>}
+            {owns(c) && <Button variant="quiet" onClick={() => setOpen(open === c.id ? null : c.id)}>Students</Button>}
             {user.role === "ADMIN" && <Button variant="danger" onClick={() => remove(c.id)}>Delete</Button>}
             {open === c.id && <Roster courseId={c.id} />}
           </li>

@@ -1,5 +1,6 @@
 package com.lms.lms_backend.controller;
 
+import com.lms.lms_backend.dto.JwtResponse;
 import com.lms.lms_backend.dto.LoginRequest;
 import com.lms.lms_backend.dto.SignupRequest;
 import com.lms.lms_backend.model.Role;
@@ -7,73 +8,70 @@ import com.lms.lms_backend.model.Student;
 import com.lms.lms_backend.model.User;
 import com.lms.lms_backend.repository.StudentRepository;
 import com.lms.lms_backend.repository.UserRepository;
+import com.lms.lms_backend.security.JwtTokenProvider;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
 
-    private final UserRepository userRepository;
-    private final StudentRepository studentRepository;
+    private final UserRepository users;
+    private final StudentRepository students;
+    private final PasswordEncoder encoder;
+    private final JwtTokenProvider tokens;
 
-    public AuthController(UserRepository userRepository, StudentRepository studentRepository) {
-        this.userRepository = userRepository;
-        this.studentRepository = studentRepository;
+    public AuthController(UserRepository users, StudentRepository students,
+                          PasswordEncoder encoder, JwtTokenProvider tokens) {
+        this.users = users;
+        this.students = students;
+        this.encoder = encoder;
+        this.tokens = tokens;
     }
 
-    // ---------------- LOGIN ----------------
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
-        Optional<User> userOpt = userRepository.findByEmail(request.getEmail());
-
-        // NOTE: plaintext password check; replace with BCrypt before deploying.
-        if (userOpt.isEmpty() || !userOpt.get().getPassword().equals(request.getPassword())) {
+        User user = users.findByEmail(request.getEmail()).orElse(null);
+        if (user == null || !encoder.matches(request.getPassword(), user.getPassword())) {
             return ResponseEntity.status(401).body("Invalid credentials");
         }
-
-        return ResponseEntity.ok(userOpt.get());
+        return ResponseEntity.ok(session(user));
     }
 
-    // ---------------- SIGNUP ----------------
     @PostMapping("/signup")
-    @Transactional // saves both records, or neither
+    @Transactional
     public ResponseEntity<?> signup(@RequestBody SignupRequest request) {
-        if (userRepository.findByEmail(request.getEmail()).isPresent()) {
+        if (users.findByEmail(request.getEmail()).isPresent()) {
             return ResponseEntity.badRequest().body("Email already registered");
         }
-
-        Role role = Role.STUDENT;
-        String roleString = request.getRole();
-        if (roleString != null && !roleString.isBlank()) {
-            try {
-                role = Role.valueOf(roleString.trim().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                return ResponseEntity.badRequest().body("Invalid user role specified: " + roleString);
-            }
-        }
-        if (role == Role.ADMIN) {
-            return ResponseEntity.status(403).body("Admin accounts cannot be created by signup");
+        String wanted = request.getRole() == null ? "STUDENT" : request.getRole().trim().toUpperCase();
+        if (!wanted.equals("STUDENT") && !wanted.equals("TUTOR")) {
+            return ResponseEntity.status(403).body("Signup is only for students and tutors");
         }
 
         User user = new User();
         user.setName(request.getName());
         user.setEmail(request.getEmail());
-        user.setPassword(request.getPassword());
-        user.setRole(role);
-        userRepository.save(user);
+        user.setPassword(encoder.encode(request.getPassword()));
+        user.setRole(Role.valueOf(wanted));
+        users.save(user);
 
-        if (role == Role.STUDENT && !studentRepository.existsByEmail(request.getEmail())) {
+        if (user.getRole() == Role.STUDENT && !students.existsByEmail(user.getEmail())) {
             Student student = new Student();
-            student.setName(request.getName());
-            student.setEmail(request.getEmail());
-            student.setPassword(request.getPassword());
-            studentRepository.save(student);
+            student.setName(user.getName());
+            student.setEmail(user.getEmail());
+            student.setPassword(user.getPassword());
+            students.save(student);
         }
+        return ResponseEntity.ok(session(user));
+    }
 
-        return ResponseEntity.ok(user);
+    private JwtResponse session(User user) {
+        String role = user.getRole().name();
+        Long studentId = students.findByEmail(user.getEmail()).map(Student::getId).orElse(null);
+        return new JwtResponse(tokens.generateToken(user.getEmail(), role),
+                user.getId(), user.getName(), user.getEmail(), role, studentId);
     }
 }

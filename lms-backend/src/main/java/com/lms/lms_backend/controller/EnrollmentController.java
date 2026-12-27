@@ -1,5 +1,6 @@
 package com.lms.lms_backend.controller;
 
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.lms.lms_backend.dto.EnrollmentRequestDTO;
 import com.lms.lms_backend.dto.EnrollmentResponseDTO;
 import com.lms.lms_backend.dto.EnrollmentUpdateDTO;
@@ -23,6 +24,7 @@ public class EnrollmentController {
     // -------------------------------
     // Create Enrollment
     // -------------------------------
+    @PreAuthorize("@access.student(#req.studentId)")
     @PostMapping
     public ResponseEntity<EnrollmentResponseDTO> create(@Valid @RequestBody EnrollmentRequestDTO req) {
         EnrollmentResponseDTO resp = service.enroll(req);
@@ -32,6 +34,7 @@ public class EnrollmentController {
     // -------------------------------
     // Get Enrollment by ID
     // -------------------------------
+    @PreAuthorize("hasAnyRole('TUTOR','ADMIN')")
     @GetMapping("/{id}")
     public ResponseEntity<EnrollmentResponseDTO> get(@PathVariable Long id) {
         return ResponseEntity.ok(service.getById(id));
@@ -40,6 +43,7 @@ public class EnrollmentController {
     // -------------------------------
     // Get Enrollments by Student ID
     // -------------------------------
+    @PreAuthorize("@access.student(#studentId)")
     @GetMapping("/student/{studentId}")
     public ResponseEntity<List<EnrollmentResponseDTO>> getByStudent(@PathVariable Long studentId) {
         return ResponseEntity.ok(service.getByStudent(studentId));
@@ -48,6 +52,7 @@ public class EnrollmentController {
     // -------------------------------
     // Get Enrollments by Course ID
     // -------------------------------
+    @PreAuthorize("@access.course(#courseId)")
     @GetMapping("/course/{courseId}")
     public ResponseEntity<List<EnrollmentResponseDTO>> getByCourse(@PathVariable Long courseId) {
         return ResponseEntity.ok(service.getByCourse(courseId));
@@ -56,6 +61,7 @@ public class EnrollmentController {
     // -------------------------------
     // Update Enrollment
     // -------------------------------
+    @PreAuthorize("@access.grade(#id)")
     @PatchMapping("/{id}")
     public ResponseEntity<EnrollmentResponseDTO> patch(
             @PathVariable Long id,
@@ -66,6 +72,7 @@ public class EnrollmentController {
     // -------------------------------
     // Withdraw Enrollment
     // -------------------------------
+    @PreAuthorize("@access.enrollment(#id)")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> withdraw(@PathVariable Long id) {
         service.withdraw(id);

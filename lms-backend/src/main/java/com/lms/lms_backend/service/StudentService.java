@@ -1,5 +1,6 @@
 package com.lms.lms_backend.service;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import com.lms.lms_backend.exception.EmailAlreadyExistsException;
 import com.lms.lms_backend.exception.StudentNotFoundException;
 import com.lms.lms_backend.model.Student;
@@ -14,6 +15,9 @@ public class StudentService {
 
     private final StudentRepository studentRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private PasswordEncoder encoder;
+
     // Constructor injection
     public StudentService(StudentRepository studentRepository) {
         this.studentRepository = studentRepository;
@@ -25,6 +29,7 @@ public class StudentService {
         if (studentRepository.existsByEmail(student.getEmail())) {
             throw new EmailAlreadyExistsException("Email already registered: " + student.getEmail());
         }
+        student.setPassword(encoder.encode(student.getPassword()));
         return studentRepository.save(student);
     }
 
@@ -52,7 +57,7 @@ public class StudentService {
 
         student.setName(updatedStudent.getName());
         student.setEmail(updatedStudent.getEmail());
-        student.setPassword(updatedStudent.getPassword());
+        if (updatedStudent.getPassword() != null) student.setPassword(encoder.encode(updatedStudent.getPassword()));
         student.setEnrolledCourses(updatedStudent.getEnrolledCourses());
 
         return studentRepository.save(student);

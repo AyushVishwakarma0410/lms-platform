@@ -1,5 +1,7 @@
 package com.lms.lms_backend.controller;
 
+import org.springframework.security.core.Authentication;
+import org.springframework.security.access.prepost.PreAuthorize;
 import com.lms.lms_backend.model.Course;
 import com.lms.lms_backend.service.CourseService;
 import jakarta.validation.Valid;
@@ -35,7 +37,9 @@ public class CourseController {
     }
 
     @PostMapping
-    public ResponseEntity<Course> createCourse(@Valid @RequestBody Course course) {
+    public ResponseEntity<Course> createCourse(@Valid @RequestBody Course course, Authentication auth) {
+        course.setId(null); // a new course must never overwrite an existing one
+        course.setTutorEmail(auth.getName());
         Course savedCourse = courseService.createCourse(course);
         return ResponseEntity
                 .status(HttpStatus.CREATED)   // 201 instead of 200
@@ -43,6 +47,7 @@ public class CourseController {
     }
 
 
+    @PreAuthorize("@access.course(#id)")
     @PutMapping("/{id}")
     public ResponseEntity<Course> updateCourse(@PathVariable Long id, @RequestBody Course course) {
         try {

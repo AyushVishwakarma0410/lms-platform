@@ -14,8 +14,8 @@ export default function Roster({ courseId }) {
   }, [courseId]);
 
   const edit = (id, key, value) => setRows((r) => r.map((x) => (x.id === id ? { ...x, [key]: value } : x)));
-  const update = ({ id, status, progress, grade, notes }) =>
-    s.updateEnrollment(id, { status, progress: Number(progress || 0), grade, notes })
+  const update = ({ id, status, grade, notes }) =>
+    s.updateEnrollment(id, { status, grade, notes })
       .then(() => setMsg({ ok: true, text: "Saved" })).catch(fail);
   const box = "rounded-md border border-slate-300 px-2 py-1 text-sm";
 
@@ -29,7 +29,7 @@ export default function Roster({ courseId }) {
           <select aria-label="Status" className={box} value={r.status} onChange={(e) => edit(r.id, "status", e.target.value)}>
             {[...new Set([r.status, "ENROLLED", "IN_PROGRESS", "COMPLETED"])].map((v) => <option key={v}>{v}</option>)}
           </select>
-          <input aria-label="Progress" type="number" min="0" max="100" className={`${box} w-20`} value={r.progress ?? 0} onChange={(e) => edit(r.id, "progress", e.target.value)} />
+          <span className="w-14 text-sm">{r.progress ?? 0}%</span>
           <input aria-label="Grade" placeholder="Grade" className={`${box} w-20`} value={r.grade ?? ""} onChange={(e) => edit(r.id, "grade", e.target.value)} />
           <Button variant="quiet" onClick={() => update(r)}>Save</Button>
         </div>

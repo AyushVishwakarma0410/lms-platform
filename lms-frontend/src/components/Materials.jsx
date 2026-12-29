@@ -50,7 +50,7 @@ export default function Materials({ courseId, canManage }) {
       {items?.map((m) => (
         <div key={m.id} className="py-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="flex-1 text-sm">{m.type}: {m.title}</span>
+            <span className="flex-1 text-sm">Module {m.module ?? 1} · {m.type}: {m.title}</span>
             {m.file && <Button variant="quiet" onClick={() => open(m)}>{m.type === "VIDEO" ? "Play" : "Download"}</Button>}
             {canManage && <Button variant="danger" onClick={() => del(m.id)}>Delete</Button>}
           </div>
@@ -70,6 +70,7 @@ export default function Materials({ courseId, canManage }) {
           </Field>
           <Field label={form.type === "VIDEO" ? "MP4 file" : "PDF file"} type="file" required={false} accept={form.type === "VIDEO" ? ".mp4" : ".pdf"} onChange={(e) => setForm({ ...form, file: e.target.files[0] })} />
           {form.type === "VIDEO" && <Field label="Or a YouTube link" required={false} value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} />}
+          <Field label="Module number" type="number" min="1" value={form.module ?? 1} onChange={(e) => setForm({ ...form, module: e.target.value })} />
           <Button className="justify-self-start" disabled={busy}>{busy ? "Uploading…" : "Add material"}</Button>
         </form>
       )}

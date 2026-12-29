@@ -23,21 +23,18 @@ export default function AuthPage({ isSignup }) {
   const action = isSignup ? "Create account" : "Log in";
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-900 p-4">
-      <form onSubmit={submit} className="w-full max-w-sm space-y-4 rounded-lg bg-white p-8">
+    <div className="grid min-h-screen items-center bg-ink md:grid-cols-2">
+      <div className="hidden px-14 text-white md:block">
+        <p className="font-display text-6xl font-extrabold leading-tight">Learn something <span className="text-sun">worth keeping.</span></p>
+        <p className="mt-5 text-lg text-white/70">Books, notes and video lessons for every course, on one shelf.</p>
+      </div>
+      <form onSubmit={submit} className="m-auto w-[min(24rem,92%)] space-y-4 rounded-3xl bg-paper p-8">
         <h1 className="text-2xl font-semibold text-slate-900">{action}</h1>
         <Notice>{error}</Notice>
         {isSignup && <Field label="Name" {...bind("name")} />}
         <Field label="Email" type="email" {...bind("email")} />
         <Field label="Password" type="password" minLength={isSignup ? 6 : undefined} {...bind("password")} />
-        {isSignup && (
-          <Field label="Role">
-            <select className="mt-1 w-full rounded-md border border-slate-300 px-3 py-2" {...bind("role")}>
-              <option value="STUDENT">Student</option>
-              <option value="TUTOR">Tutor</option>
-            </select>
-          </Field>
-        )}
+        {isSignup && <Link className="block text-sm underline" to="/apply">Are you a tutor? Apply here</Link>}
         <Button className="w-full" disabled={busy}>{action}</Button>
         <Link className="block text-center text-sm text-teal-700 underline" to={isSignup ? "/login" : "/signup"}>
           {isSignup ? "I already have an account" : "Create an account"}

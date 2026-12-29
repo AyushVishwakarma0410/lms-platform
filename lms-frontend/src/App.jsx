@@ -4,6 +4,13 @@ import Layout from "./components/Layout";
 import AuthPage from "./pages/AuthPage";
 import Dashboard from "./pages/Dashboard";
 import Courses from "./pages/Courses";
+import Certificates from "./pages/Certificates";
+import Progress from "./pages/Progress";
+import Profile from "./pages/Profile";
+import About from "./pages/About";
+import { Apply, Review } from "./pages/Tutor";
+import Verify from "./pages/Verify";
+import CoursePage from "./pages/CoursePage";
 
 import MyCourses from "./pages/MyCourses";
 import Manage from "./pages/Manage";
@@ -26,9 +33,17 @@ export default function App() {
         <Routes>
           <Route path="/login" element={<AuthPage key="in" />} />
           <Route path="/signup" element={<AuthPage key="up" isSignup />} />
+          <Route path="/verify/:code" element={<Verify />} />
+          <Route path="/apply" element={<Apply />} />
+          <Route path="/review/:token" element={<Review />} />
           <Route element={<Layout />}>
+            <Route path="/profile" element={<Profile />} />
+            <Route path="/about" element={<About />} />
+            <Route path="/certificates" element={<Certificates />} />
+            <Route path="/progress" element={<Progress />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/courses" element={<Courses />} />
+            <Route path="/courses/:id" element={<CoursePage />} />
             <Route path="/my-courses" element={<MyCourses />} />
             <Route path="/books" element={<Books />} />
             <Route path="/users" element={<AdminOnly><Manage key="users" title="Users" path="/users" fields={[...person, ["role", "Role"]]} /></AdminOnly>} />

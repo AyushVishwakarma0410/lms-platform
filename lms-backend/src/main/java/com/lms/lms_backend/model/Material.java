@@ -14,6 +14,7 @@ public class Material {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     private Long courseId;
+    private Integer module;
     private String title;
     private String type;   // BOOK, NOTES or VIDEO
     private String url;    // YouTube link, null for uploaded files

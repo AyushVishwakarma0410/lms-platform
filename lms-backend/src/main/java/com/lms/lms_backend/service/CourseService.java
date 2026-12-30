@@ -41,6 +41,7 @@ public class CourseService {
             course.setStartDate(updatedCourse.getStartDate());
             course.setEndDate(updatedCourse.getEndDate());
             course.setCapacity(updatedCourse.getCapacity());
+            course.setCertificateMode(updatedCourse.getCertificateMode());
             return courseRepository.save(course);
         }).orElseThrow(() -> new CourseNotFoundException(id));
     }

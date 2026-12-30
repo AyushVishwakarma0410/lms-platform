@@ -27,7 +27,7 @@ public class SecurityConfig {
             .exceptionHandling(e -> e.authenticationEntryPoint(
                     (req, res, ex) -> res.sendError(HttpServletResponse.SC_UNAUTHORIZED)))
             .authorizeHttpRequests(a -> a
-                    .requestMatchers("/api/auth/**", "/error", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
+                    .requestMatchers("/api/auth/**", "/api/certificates/verify/**", "/error", "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                     .requestMatchers(HttpMethod.GET, content).authenticated()
                     .requestMatchers(HttpMethod.DELETE, content).hasRole("ADMIN")
                     .requestMatchers(content).hasAnyRole("TUTOR", "ADMIN")

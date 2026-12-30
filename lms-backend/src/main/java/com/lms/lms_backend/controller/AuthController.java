@@ -31,12 +31,24 @@ public class AuthController {
         this.tokens = tokens;
     }
 
+    // Failed logins per email: after 5, wait 15 minutes
+    private record Fails(int count, java.time.Instant since) {}
+    private final java.util.Map<String, Fails> fails = new java.util.concurrent.ConcurrentHashMap<>();
+
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody LoginRequest request) {
+        String id = String.valueOf(request.getEmail()).toLowerCase();
+        var now = java.time.Instant.now();
+        fails.values().removeIf(f -> f.since().plusSeconds(900).isBefore(now));
+        if (fails.containsKey(id) && fails.get(id).count() >= 5) {
+            return ResponseEntity.status(429).body("Too many attempts. Try again in 15 minutes.");
+        }
         User user = users.findByEmail(request.getEmail()).orElse(null);
         if (user == null || !encoder.matches(request.getPassword(), user.getPassword())) {
+            fails.merge(id, new Fails(1, now), (old, one) -> new Fails(old.count() + 1, old.since()));
             return ResponseEntity.status(401).body("Invalid credentials");
         }
+        fails.remove(id);
         return ResponseEntity.ok(session(user));
     }
 
@@ -47,8 +59,8 @@ public class AuthController {
             return ResponseEntity.badRequest().body("Email already registered");
         }
         String wanted = request.getRole() == null ? "STUDENT" : request.getRole().trim().toUpperCase();
-        if (!wanted.equals("STUDENT") && !wanted.equals("TUTOR")) {
-            return ResponseEntity.status(403).body("Signup is only for students and tutors");
+        if (!wanted.equals("STUDENT")) {
+            return ResponseEntity.status(403).body("Signup is for students. Tutors must apply for verification");
         }
 
         User user = new User();

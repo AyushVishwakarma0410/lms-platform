@@ -27,6 +27,8 @@ public class MaterialController {
 
     private final MaterialRepository materials;
     private final Access access;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.lms.lms_backend.service.Modules modules;
 
     public MaterialController(MaterialRepository materials, Access access) {
         this.materials = materials;
@@ -40,7 +42,9 @@ public class MaterialController {
     @GetMapping("/course/{courseId}")
     public ResponseEntity<List<Material>> list(@PathVariable Long courseId, Authentication auth) {
         if (!canView(courseId, auth)) return ResponseEntity.status(403).build();
-        return ResponseEntity.ok(materials.findByCourseIdOrderById(courseId));
+        int open = access.course(courseId) ? Integer.MAX_VALUE : modules.openUpTo(courseId, auth.getName());
+        return ResponseEntity.ok(materials.findByCourseIdOrderById(courseId).stream()
+                .filter(m -> com.lms.lms_backend.service.Modules.number(m.getModule()) <= open).toList());
     }
 
     @PreAuthorize("@access.course(#courseId)")
@@ -49,6 +53,7 @@ public class MaterialController {
                                  @RequestParam String title,
                                  @RequestParam String type,
                                  @RequestParam(required = false) String url,
+                                 @RequestParam(required = false) Integer module,
                                  @RequestParam(required = false) MultipartFile file) throws IOException {
         if (title.isBlank() || !List.of("BOOK", "NOTES", "VIDEO").contains(type)) {
             return ResponseEntity.badRequest().body("A title and a valid type are required");
@@ -57,6 +62,7 @@ public class MaterialController {
         m.setCourseId(courseId);
         m.setTitle(title.trim());
         m.setType(type);
+        m.setModule(module);
 
         if (file != null && !file.isEmpty()) {
             String name = String.valueOf(file.getOriginalFilename()).toLowerCase();
@@ -79,7 +85,8 @@ public class MaterialController {
     public ResponseEntity<FileSystemResource> file(@PathVariable Long id, Authentication auth) {
         Material m = materials.findById(id).orElse(null);
         if (m == null || !m.isFile()) return ResponseEntity.notFound().build();
-        if (!canView(m.getCourseId(), auth)) return ResponseEntity.status(403).build();
+        if (!canView(m.getCourseId(), auth) || (!access.course(m.getCourseId())
+                && com.lms.lms_backend.service.Modules.number(m.getModule()) > modules.openUpTo(m.getCourseId(), auth.getName()))) return ResponseEntity.status(403).build();
         MediaType kind = m.getStoredName().endsWith(".pdf") ? MediaType.APPLICATION_PDF : MediaType.valueOf("video/mp4");
         return ResponseEntity.ok().contentType(kind).body(new FileSystemResource(FOLDER.resolve(m.getStoredName())));
     }

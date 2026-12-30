@@ -62,6 +62,21 @@ public class Course {
     public String getTutorEmail() { return tutorEmail; }
     public void setTutorEmail(String tutorEmail) { this.tutorEmail = tutorEmail; }
 
+    private String certificateMode; // LMS or TUTOR
+    @Transient private String assignmentTitle;
+    @Transient private String assignmentInstructions;
+    public String getCertificateMode() { return certificateMode; }
+    public void setCertificateMode(String m) { certificateMode = m; }
+    public String getAssignmentTitle() { return assignmentTitle; }
+    public void setAssignmentTitle(String t) { assignmentTitle = t; }
+    public String getAssignmentInstructions() { return assignmentInstructions; }
+    public void setAssignmentInstructions(String t) { assignmentInstructions = t; }
+
+    @JsonProperty(access = JsonProperty.Access.READ_ONLY)
+    private Boolean certificatesEnabled; // off until the tutor switches it on
+    public Boolean getCertificatesEnabled() { return certificatesEnabled; }
+    public void setCertificatesEnabled(Boolean on) { certificatesEnabled = on; }
+
     // No-arg constructor
     public Course() {}
 

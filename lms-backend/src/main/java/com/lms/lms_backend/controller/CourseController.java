@@ -19,6 +19,10 @@ import java.util.List;
 public class CourseController {
 
     private final CourseService courseService;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.lms.lms_backend.service.CourseCleanup cleanup;
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.lms.lms_backend.repository.TaskRepository tasks;
 
     public CourseController(CourseService courseService) {
         this.courseService = courseService;
@@ -37,10 +41,20 @@ public class CourseController {
     }
 
     @PostMapping
+    @org.springframework.transaction.annotation.Transactional
     public ResponseEntity<Course> createCourse(@Valid @RequestBody Course course, Authentication auth) {
         course.setId(null); // a new course must never overwrite an existing one
         course.setTutorEmail(auth.getName());
+        if (course.getAssignmentTitle() == null || course.getAssignmentTitle().isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
         Course savedCourse = courseService.createCourse(course);
+        var task = new com.lms.lms_backend.model.Task();
+        task.setCourseId(savedCourse.getId());
+        task.setKind("ASSIGNMENT");
+        task.setTitle(course.getAssignmentTitle());
+        task.setInstructions(course.getAssignmentInstructions());
+        tasks.save(task);
         return ResponseEntity
                 .status(HttpStatus.CREATED)   // 201 instead of 200
                 .body(savedCourse);
@@ -60,6 +74,7 @@ public class CourseController {
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteCourse(@PathVariable Long id) {
         courseService.deleteCourse(id);
+        cleanup.clean(id);
         return ResponseEntity.noContent().build();
     }
 }

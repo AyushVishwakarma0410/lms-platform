@@ -8,6 +8,7 @@ import com.lms.lms_backend.exception.ConflictException;
 import com.lms.lms_backend.model.Enrollment;
 import com.lms.lms_backend.model.Student;
 import com.lms.lms_backend.model.Course;
+import com.lms.lms_backend.model.EnrollmentStatus;
 import com.lms.lms_backend.repository.EnrollmentRepository;
 import com.lms.lms_backend.repository.StudentRepository;
 import com.lms.lms_backend.repository.CourseRepository;
@@ -24,6 +25,9 @@ public class EnrollmentService {
     private final StudentRepository studentRepository;
     private final CourseRepository courseRepository;
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private com.lms.lms_backend.repository.ProgressRepository progressRepository;
+
     public EnrollmentService(EnrollmentRepository enrollmentRepository,
                              StudentRepository studentRepository,
                              CourseRepository courseRepository) {
@@ -37,17 +41,21 @@ public class EnrollmentService {
         Long sid = req.getStudentId();
         Long cid = req.getCourseId();
 
-        if (enrollmentRepository.existsByStudentIdAndCourseId(sid, cid)) {
+        // Lock first: other enrollments for this course wait here
+        Course course = progressRepository.lockCourse(cid)
+                .orElseThrow(() -> new ResourceNotFoundException("Course", "id", cid));
+        Enrollment existing = progressRepository.find(sid, cid).orElse(null);
+        if (existing != null && existing.getStatus() != EnrollmentStatus.WITHDRAWN) {
             throw new ConflictException("Student already enrolled in this course");
         }
-
+        if (progressRepository.enrolled(cid).size() >= course.getCapacity()) {
+            throw new ConflictException("This course is full");
+        }
         Student student = studentRepository.findById(sid)
                 .orElseThrow(() -> new ResourceNotFoundException("Student", "id", sid));
-        Course course = courseRepository.findById(cid)
-                .orElseThrow(() -> new ResourceNotFoundException("Course", "id", cid));
 
-        Enrollment e = new Enrollment(student, course);
-        if (req.getProgress() != null) e.setProgress(req.getProgress());
+        Enrollment e = existing != null ? existing : new Enrollment(student, course);
+        if (existing != null) e.setStatus(EnrollmentStatus.ENROLLED); // rejoining
         if (req.getNotes() != null) e.setNotes(req.getNotes());
 
         Enrollment saved = enrollmentRepository.save(e);
@@ -64,12 +72,14 @@ public class EnrollmentService {
     @Transactional(readOnly = true)
     public List<EnrollmentResponseDTO> getByStudent(Long studentId) {
         return enrollmentRepository.findByStudentId(studentId).stream()
+                .filter(e -> e.getStatus() != EnrollmentStatus.WITHDRAWN)
                 .map(this::toResponse).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)
     public List<EnrollmentResponseDTO> getByCourse(Long courseId) {
         return enrollmentRepository.findByCourseId(courseId).stream()
+                .filter(e -> e.getStatus() != EnrollmentStatus.WITHDRAWN)
                 .map(this::toResponse).collect(Collectors.toList());
     }
 
@@ -79,7 +89,6 @@ public class EnrollmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Enrollment", "id", id));
 
         if (req.getStatus() != null) e.setStatus(req.getStatus());
-        if (req.getProgress() != null) e.setProgress(req.getProgress());
         if (req.getGrade() != null) e.setGrade(req.getGrade());
         if (req.getNotes() != null) e.setNotes(req.getNotes());
 

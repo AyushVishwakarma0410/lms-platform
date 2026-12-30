@@ -15,13 +15,15 @@ export default function Work({ course, canManage }) {
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
   const [busy, setBusy] = useState(false);
+  const [closed, setClosed] = useState({});
+  const [graded, setGraded] = useState(null);
   const load = () => api.get(`/work/course/${course.id}`).then((r) => setBoard(r.data));
   const run = (p, message = "") => { setError(""); setDone(""); setBusy(true); return p.then(load).then(() => setDone(message)).catch((e) => setError(errorText(e))).finally(() => setBusy(false)); };
   useEffect(() => { run(Promise.resolve()); }, [course.id]);
   const [pdfs, setPdfs] = useState([]);
   const [thinking, setThinking] = useState(false);
   useEffect(() => { if (canManage) api.get(`/materials/course/${course.id}`).then((r) => setPdfs(r.data.filter((m) => m.file && m.type !== "VIDEO"))).catch(() => {}); }, [course.id]);
-  if (!board) return <Notice>{error}</Notice>;
+  if (!board) return error ? <Notice>{error}</Notice> : <div className="space-y-3" aria-label="Loading"><div className="skeleton" /><div className="skeleton" /></div>;
 
   const draftFrom = (id) => {
     setThinking(true); setError("");
@@ -32,18 +34,19 @@ export default function Work({ course, canManage }) {
   const setQ = (i, key, value) => setDraft({ ...draft, questions: draft.questions.map((q, j) => (j === i ? { ...q, [key]: value } : q)) });
   const create = (e) => {
     e.preventDefault();
-    run(api.post(`/work/course/${course.id}`, draft.kind === "QUIZ" ? { ...draft, retake: draft.retake || "UNLIMITED" } : draft).then(() => setDraft(null)), "Published");
+    run((draft.id ? api.put(`/work/${draft.id}`, draft) : api.post(`/work/course/${course.id}`, draft.kind === "QUIZ" ? { ...draft, retake: draft.retake || "UNLIMITED" } : draft)).then(() => setDraft(null)), draft.id ? "Saved. Questions and marks stay locked once answered." : "Published");
   };
   const grade = (e, id) => {
     e.preventDefault();
     const f = new FormData(e.target);
-    run(api.patch(`/work/submissions/${id}`, { marks: Number(f.get("marks")), feedback: f.get("feedback") }), "✓ Marks saved and feedback sent to the student");
+    setGraded(null);
+    run(api.patch(`/work/submissions/${id}`, { marks: Number(f.get("marks")), feedback: f.get("feedback") }), "✓ Marks saved and feedback sent to the student").then(() => setGraded(id));
   };
 
   return (
     <div className="space-y-4">
       <Notice>{error}</Notice>
-      <Notice ok>{done}</Notice>
+      {done && <div key={done} className="toast"><Notice ok>{done}</Notice></div>}
             {board.certificate && !canManage && (
         <Button onClick={() => run(api.post(`/certificates/course/${course.id}`).then(() => window.location.assign("/certificates")))}>Request certificate</Button>
       )}
@@ -59,18 +62,26 @@ export default function Work({ course, canManage }) {
         const askFirst = t.retake === "REQUEST" && used > 0 && mine.retake !== "ALLOWED";
         return (
           <div key={t.id}>
-          {heading && <h2 className="mb-2 mt-4 text-xl font-semibold">Module {t.module || 1}</h2>}
+          {heading && (
+            <h2 className="mb-2 mt-4 text-xl font-semibold">
+              <button type="button" aria-expanded={!closed[t.module || 1]} onClick={() => setClosed({ ...closed, [t.module || 1]: !closed[t.module || 1] })}>
+                <span className="chevron mr-2" aria-hidden="true">▾</span>Module {t.module || 1}
+              </button>
+            </h2>
+          )}
+          <div className="fold" data-closed={!!closed[t.module || 1]} inert={!!closed[t.module || 1]}><div>
           <article className="rounded-xl border border-ink/10 p-4">
             <div className="flex items-center gap-2">
               <h3 className="mr-auto font-semibold">{t.title} <span className="text-xs text-ink/60">{t.kind}{t.mandatory && ", mandatory"}{t.requiresPrevious && ", needs previous assignment"}</span></h3>
               {mine?.score != null && <span className="rounded-full bg-sun px-3 py-1 text-sm">{marksOf(mine.score)}/{max}</span>}
+              {canManage && <Button variant="quiet" onClick={() => setDraft(t)}>Edit</Button>}
               {canManage && <Button variant="danger" onClick={() => window.confirm("Delete this and all its submissions?") && run(api.delete(`/work/${t.id}`))}>Delete</Button>}
             </div>
             <p className="whitespace-pre-wrap text-sm">{t.instructions}</p>
             <p className="text-xs text-ink/60">Max marks {max}, pass {t.passMarks ?? Math.ceil(max * (t.kind === "QUIZ" ? 0.6 : 0.4))}</p>
-            {mine && !mine.graded && <p className="mt-2 text-sm font-medium text-teal-700">✓ Submitted. Waiting for marking.</p>}
+            {mine && !mine.graded && <p className="mt-2 text-sm font-medium text-teal-700"><svg className="tick mr-1 inline h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden="true"><path d="M5 13l4 4L19 7" /></svg>Submitted. Waiting for marking.</p>}
             {mine?.graded && mine.feedback && <p className="mt-2 text-sm">Feedback: {mine.feedback}</p>}
-            <p className="text-xs text-ink/60">Module {t.module ?? 1}{t.dueDate && ` · due ${t.dueDate}`}{t.maxAttempts && ` · ${mine?.attempts ?? 0} of ${t.maxAttempts} attempts used`}</p>
+            <p className="text-xs text-ink/60">Module {t.module ?? 1}{t.dueDate && <span className={new Date(`${t.dueDate}T23:59:59`) < new Date() ? "font-semibold text-red-700" : new Date(`${t.dueDate}T23:59:59`) - new Date() < 3 * 864e5 ? "font-semibold text-amber-700" : ""}> · due {t.dueDate}</span>}{t.maxAttempts && ` · ${mine?.attempts ?? 0} of ${t.maxAttempts} attempts used`}</p>
             {!canManage && t.kind === "QUIZ" && t.questions.map((q, i) => (
               <fieldset key={i} className="mt-3 text-sm">
                 <legend className="font-medium">{i + 1}. {q.prompt} ({q.marks || 1})</legend>
@@ -89,10 +100,10 @@ export default function Work({ course, canManage }) {
               : <div className="mt-2 flex items-center gap-2 text-sm">{mine.retake === "DENIED" && "Your last request was declined."}<Button variant="quiet" disabled={busy} onClick={() => run(api.post(`/work/submissions/${mine.id}/request-retake`), "Retest requested")}>Request retest</Button></div>)}
             {!canManage && !askFirst && !(t.kind === "ASSIGNMENT" && mine?.graded) && (
               <Button disabled={busy} className="mt-3" onClick={() => run(api.post(`/work/${t.id}/submit`,
-                t.kind === "QUIZ" ? { choices: Array.from(t.questions, (_, i) => picks[i] ?? null) } : { text: answers[t.id] ?? mine?.answer }))}>Submit</Button>
+                t.kind === "QUIZ" ? { choices: Array.from(t.questions, (_, i) => picks[i] ?? null) } : { text: answers[t.id] ?? mine?.answer }))}>{busy && <span className="spinner" aria-hidden="true" />}{busy ? "Working…" : "Submit"}</Button>
             )}
             {canManage && board.submissions.filter((s) => s.taskId === t.id).map((s) => (
-              <form key={s.id} onSubmit={(e) => grade(e, s.id)} className="mt-3 border-t pt-3 text-sm">
+              <form key={s.id} onSubmit={(e) => grade(e, s.id)} className={`mt-3 border-t pt-3 text-sm ${graded === s.id ? "saved" : ""}`}>
                 <p className="font-medium">{s.name}: {s.graded ? `graded ${marksOf(s.score)}/${max}` : "waiting for marking"}</p>
                 <p className="whitespace-pre-wrap break-words">{s.answer}</p>
                 {s.retake === "REQUESTED" && (
@@ -110,6 +121,7 @@ export default function Work({ course, canManage }) {
               </form>
             ))}
           </article>
+          </div></div>
           </div>
         );
       })}
@@ -177,7 +189,7 @@ export default function Work({ course, canManage }) {
           <Notice>{error}</Notice>
           <div className="flex gap-2">
             {draft.kind === "QUIZ" && <Button type="button" variant="quiet" onClick={() => setDraft({ ...draft, questions: [...draft.questions, newQuestion()] })}>Add question</Button>}
-            <Button>Publish</Button>
+            <Button>{draft.id ? "Save changes" : "Publish"}</Button>
             <Button type="button" variant="quiet" onClick={() => setDraft(null)}>Cancel</Button>
           </div>
         </form>

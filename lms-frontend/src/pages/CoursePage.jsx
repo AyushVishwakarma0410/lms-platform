@@ -15,7 +15,7 @@ export default function CoursePage() {
   const { user, courses, setCourses, student, enrollment, owns, join, error, fail } = useLibrary();
   const [tab, setTab] = useState("Materials");
   const [editing, setEditing] = useState(false);
-  if (!courses) return <p>Loading…</p>;
+  if (!courses) return <div className="skeleton" aria-label="Loading" />;
   const c = courses.find((x) => x.id === Number(id));
   if (!c) return <p>Course not found. <Link className="underline" to="/courses">Back to the library</Link></p>;
   const joined = enrollment(c.id);
@@ -43,9 +43,15 @@ export default function CoursePage() {
       {editing && <CourseForm course={c} onCancel={() => setEditing(false)} onSaved={(n) => { setCourses((v) => v.map((x) => (x.id === n.id ? n : x))); setEditing(false); }} />}
       {(manage || joined) ? (
         <div className="card p-6">
-          <div className="mb-4 flex gap-2">
-            {["Materials", "Coursework", ...(manage ? ["Students"] : [])].map((t) => <Button key={t} variant={tab === t ? "primary" : "quiet"} onClick={() => setTab(t)}>{t}</Button>)}
-          </div>
+          {(() => {
+            const tabs = ["Materials", "Coursework", ...(manage ? ["Students"] : [])];
+            return (
+              <div className="relative mb-4 grid w-full max-w-md rounded-full bg-paper p-1" style={{ gridTemplateColumns: `repeat(${tabs.length}, 1fr)` }}>
+                <span aria-hidden="true" className="absolute inset-y-1 left-1 rounded-full bg-teal-700 transition-transform duration-200 ease-out" style={{ width: `calc((100% - 0.5rem) / ${tabs.length})`, transform: `translateX(${tabs.indexOf(tab) * 100}%)` }} />
+                {tabs.map((t) => <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)} className={`relative z-10 rounded-full px-3 py-2 text-sm font-medium ${tab === t ? "text-white" : ""}`}>{t}</button>)}
+              </div>
+            );
+          })()}
           {tab === "Materials" ? <Materials courseId={c.id} canManage={manage} /> : tab === "Coursework" ? <Work course={c} canManage={manage} /> : <Roster courseId={c.id} />}
         </div>
       ) : <p className="card p-6">Enroll to unlock the books, notes and videos.</p>}

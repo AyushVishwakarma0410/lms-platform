@@ -1,4 +1,4 @@
-# LMS
+# LAERVIK: Learning Management System
 
 A learning platform where verified tutors publish courses, students learn and are assessed, and finished courses earn a verifiable certificate.
 

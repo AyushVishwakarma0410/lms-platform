@@ -63,7 +63,7 @@ public class TutorApplicationController {
         t.setExpiresAt(LocalDateTime.now().plusDays(7));
         applications.save(t);
         mailer.send(institutionEmail, "Please verify a tutor",
-                a.name() + " asked to teach on LMS as a member of " + a.institution()
+                a.name() + " asked to teach on LAERVIK as a member of " + a.institution()
                         + ".\nReview the details (valid for 7 days): " + site + "/review/" + t.getToken());
         return ResponseEntity.ok("Request sent to your institution. You will get an email once it is approved.");
     }

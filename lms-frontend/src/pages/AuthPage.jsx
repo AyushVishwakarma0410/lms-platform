@@ -25,7 +25,7 @@ export default function AuthPage({ isSignup }) {
   return (
     <div className="grid min-h-screen items-center bg-ink md:grid-cols-2">
       <div className="hidden px-14 text-white md:block">
-        <p className="font-display text-6xl font-extrabold leading-tight">Learn something <span className="text-sun">worth keeping.</span></p>
+        <p className="mb-6 text-xl font-semibold tracking-widest text-sun">LAERVIK: Learning Management System</p><p className="font-display text-6xl font-extrabold leading-tight">Learn something <span className="text-sun">worth keeping.</span></p>
         <p className="mt-5 text-lg text-white/70">Books, notes and video lessons for every course, on one shelf.</p>
       </div>
       <form onSubmit={submit} className="m-auto w-[min(24rem,92%)] space-y-4 rounded-3xl bg-paper p-8">

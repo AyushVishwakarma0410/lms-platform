@@ -9,7 +9,7 @@ export default function Layout() {
   return (
     <div className="min-h-screen md:flex">
       <aside className="flex items-center gap-2 bg-ink p-4 flex-wrap md:w-56 md:flex-nowrap md:flex-col md:items-stretch">
-        <p className="mr-auto font-display text-2xl font-extrabold text-sun md:mb-6 md:mr-0">LMS</p>
+        <p className="mr-auto font-display text-2xl font-extrabold text-sun md:mb-6 md:mr-0">LAERVIK<span className="block font-sans text-xs font-normal text-white/60">Learning Management System</span></p>
         <NavLink to="/dashboard" className={link}>Home</NavLink>
         <NavLink to="/courses" className={link}>Courses</NavLink>
         {user.role === "STUDENT" && <NavLink to="/my-courses" className={link}>My Courses</NavLink>}

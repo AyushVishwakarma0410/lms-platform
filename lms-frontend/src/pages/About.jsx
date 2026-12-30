@@ -29,7 +29,7 @@ export default function About() {
   return (
     <div className="max-w-2xl space-y-6">
       <section className="card p-6">
-        <h1 className="text-3xl font-extrabold">About LMS</h1>
+        <h1 className="text-3xl font-extrabold">About LAERVIK</h1>
         <p className="mt-3">A learning platform where verified tutors publish courses, students learn from books, notes and videos, and completed work earns a certificate.</p>
         <p className="mt-3">Help desk: <a className="underline" href={`mailto:${HELP_EMAIL}`}>{HELP_EMAIL}</a></p>
       </section>
